@@ -72,6 +72,8 @@ Route::middleware(['auth', 'active'])->group(function () {
 
     Route::middleware('admin')->group(function () {
         Route::get('/products', [ProductController::class, 'index'])->name('products.index');
+        Route::get('/products/template', [ProductController::class, 'template'])->name('products.template');
+        Route::post('/products/import', [ProductController::class, 'import'])->name('products.import');
         Route::post('/products', [ProductController::class, 'store'])->name('products.store');
         Route::get('/products/{sku}', [ProductController::class, 'edit'])->name('products.edit');
         Route::put('/products/{sku}', [ProductController::class, 'update'])->name('products.update');

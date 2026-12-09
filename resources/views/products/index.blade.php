@@ -2,6 +2,28 @@
 @section('content')
     <h1 class="text-3xl font-semibold">Products</h1>
     <p class="mt-2 max-w-2xl text-stone-600">Each style, colour and size is its own SKU with a permanent Code 128 unit barcode. Every piece of that variant carries the same label. Packs add <span class="font-mono">-P6</span> or <span class="font-mono">-P12</span>.</p>
+    <form method="POST" action="{{ route('products.import') }}" enctype="multipart/form-data" class="card mt-4 grid gap-3 p-5" data-no-refocus>
+        @csrf
+        <h2 class="font-semibold">Upload a spreadsheet</h2>
+        <p class="max-w-2xl text-sm text-stone-600">Use one row per style, colour, and size. Columns: style number, colour, size. Unit barcode, factory barcode, and packs are optional. Leave the unit barcode blank to assign the next U number. If a code starts with zero, format that column as Text in Excel before typing it.</p>
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
+            <input class="field" type="file" name="sheet" accept=".xlsx,.csv,.txt,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" data-no-refocus required>
+            <button class="btn btn-primary w-fit" type="submit">Upload</button>
+            <a class="text-sm font-medium text-denim" href="{{ route('products.template') }}">Download a template</a>
+        </div>
+        @error('sheet')
+            <p class="text-sm text-bad">{{ $message }}</p>
+        @enderror
+    </form>
+    @if ($report = session('import_report'))
+        @if ($report['errors'] !== [])
+            <ul class="mt-3 list-disc space-y-1 pl-5 text-sm text-bad">
+                @foreach ($report['errors'] as $rowError)
+                    <li>{{ $rowError }}</li>
+                @endforeach
+            </ul>
+        @endif
+    @endif
     <form method="GET" class="mt-4 flex gap-2" data-no-refocus>
         <input class="field" data-no-refocus name="q" value="{{ $q }}" placeholder="Style, colour, size or barcode">
         <button class="btn btn-quiet" type="submit">Search</button>

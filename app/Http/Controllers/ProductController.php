@@ -9,8 +9,10 @@ use App\Models\PackDefinition;
 use App\Models\Sku;
 use App\Services\Inventory\BarcodeDirectory;
 use App\Services\Inventory\ProductCatalog;
+use App\Services\Inventory\SkuSpreadsheetImporter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\View\View;
 
 class ProductController extends Controller
@@ -38,6 +40,37 @@ class ProductController extends Controller
             'allSkus' => Sku::query()->where('is_active', true)->orderBy('style_number')->limit(400)->get(),
             'q' => $q,
         ]);
+    }
+
+    public function template(SkuSpreadsheetImporter $importer): Response
+    {
+        return response($importer->template(), 200, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="sarathee-items.csv"',
+        ]);
+    }
+
+    public function import(Request $request, SkuSpreadsheetImporter $importer): RedirectResponse
+    {
+        $request->validate([
+            'sheet' => ['required', 'file', 'max:2048'],
+        ], [
+            'sheet.required' => 'Choose an Excel or CSV file.',
+            'sheet.max' => 'That file is larger than 2 MB. Split it and upload again.',
+        ]);
+
+        $file = $request->file('sheet');
+        $extension = strtolower($file?->getClientOriginalExtension() ?: $file?->extension() ?: '');
+
+        return $this->guard(function () use ($importer, $file, $extension): RedirectResponse {
+            $result = $importer->import($file->getRealPath(), $extension);
+            $summary = $importer->summary($result);
+            $tone = $result['created'] === 0 && $result['updated'] === 0 && $result['errors'] !== []
+                ? 'error'
+                : 'status';
+
+            return back()->with($tone, $summary)->with('import_report', $result);
+        });
     }
 
     public function store(Request $request, ProductCatalog $catalog): RedirectResponse
