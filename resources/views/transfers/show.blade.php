@@ -7,6 +7,7 @@
         </div>
         @unless ($transfer->isDraft())
             <a class="btn btn-quiet" href="{{ route('transfers.print', $transfer) }}">Print TOG</a>
+            <a class="btn btn-primary" href="{{ route('transfers.pdf', $transfer) }}">Save PDF</a>
         @endunless
     </div>
     @if ($transfer->isDraft())

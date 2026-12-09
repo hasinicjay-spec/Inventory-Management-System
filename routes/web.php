@@ -41,6 +41,7 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::delete('/transfers/{transfer}/scans/{scanGroup}', [DispatchController::class, 'destroyScan'])->name('transfers.scans.destroy');
     Route::post('/transfers/{transfer}/post', [DispatchController::class, 'post'])->name('transfers.post');
     Route::get('/transfers/{transfer}/print', [DispatchController::class, 'print'])->name('transfers.print');
+    Route::get('/transfers/{transfer}/pdf', [DispatchController::class, 'pdf'])->name('transfers.pdf');
     Route::post('/transfers/{transfer}/resolve', [DispatchController::class, 'resolve'])->name('transfers.resolve');
 
     Route::get('/receiving', [TransferReceiptController::class, 'start'])->name('receiving.start');

@@ -11,8 +11,10 @@ use App\Services\Inventory\LocationAccess;
 use App\Services\Inventory\ProductCatalog;
 use App\Services\Inventory\ResolutionService;
 use App\Services\Inventory\TransferProgress;
+use App\Support\TransferPdf;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 
@@ -146,6 +148,19 @@ class DispatchController extends Controller
         $transfer->load(['lines.sku', 'lines.rack', 'source', 'destination', 'dispatcher']);
 
         return view('transfers.print', ['transfer' => $transfer]);
+    }
+
+    public function pdf(Request $request, Transfer $transfer, LocationAccess $access, TransferPdf $documents): Response
+    {
+        $access->authorizeAny($request->user(), $transfer->source_location_id, $transfer->destination_location_id);
+        abort_if($transfer->isDraft(), 404);
+        $transfer->load(['lines.sku', 'lines.rack', 'source', 'destination', 'dispatcher']);
+        $filename = $transfer->number.'.pdf';
+
+        return response($documents->render($transfer), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="'.$filename.'"',
+        ]);
     }
 
     public function resolve(Request $request, Transfer $transfer, ResolutionService $resolutions): RedirectResponse

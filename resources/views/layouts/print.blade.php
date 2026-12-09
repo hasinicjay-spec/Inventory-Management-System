@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{{ $title ?? 'Sarathee IMS' }}</title>
+    <title>@yield('title', $title ?? 'Sarathee IMS')</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <style>
         @page { size: A4; margin: 12mm; }
@@ -13,7 +13,10 @@
 <body class="bg-white text-ink">
     <div class="no-print flex items-center justify-between gap-4 border-b bg-sand px-6 py-4">
         <a class="text-sm text-denim" href="javascript:history.back()">Back</a>
-        <button class="btn btn-primary" type="button" data-print>Print or save as PDF</button>
+        <div class="flex items-center gap-2">
+            @yield('print-actions')
+            <button class="btn btn-primary" type="button" data-print>Print</button>
+        </div>
     </div>
     <article class="mx-auto max-w-4xl px-6 py-8">
         @yield('content')
