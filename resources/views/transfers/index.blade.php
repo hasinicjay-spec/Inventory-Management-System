@@ -1,7 +1,7 @@
 @extends('layouts.app')
 @section('content')
     <h1 class="text-3xl font-semibold">Dispatch transfer</h1>
-    <p class="mt-2 max-w-2xl text-stone-600">A draft has no stock effect. Confirmation checks each source rack, deducts the pieces, and puts them in transit under a TOG number.</p>
+    <p class="mt-2 max-w-2xl text-stone-600">Choose where the goods are going. Then scan the dozen and the slot it comes off. Confirm to take them out.</p>
     <form method="POST" action="{{ route('transfers.store') }}" class="card mt-6 grid gap-3 p-5 md:grid-cols-3 md:items-end" data-no-refocus>
         @csrf
         <label class="text-sm">From

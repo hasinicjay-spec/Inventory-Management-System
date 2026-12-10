@@ -11,7 +11,7 @@
         @endunless
     </div>
     @if ($transfer->isDraft())
-        <p class="mt-3 text-sm">Source rack: <strong>{{ $transfer->currentRack?->code ?? 'none yet' }}</strong>. Stock does not move until you confirm.</p>
+        <p class="mt-3 text-sm">Scan the dozen and the slot it leaves. Either one can come first. Nothing leaves until you confirm. Current slot: <strong>{{ $transfer->currentRack?->name ?? $transfer->currentRack?->code ?? 'none yet' }}</strong>.</p>
         <div class="mt-4">
             @include('partials.scanner', [
                 'action' => route('transfers.scan', $transfer),
@@ -19,6 +19,7 @@
                 'current' => $transfer->currentRack,
                 'matches' => $matches,
                 'total' => $total,
+                'asDozen' => $transfer->source->isWarehouse(),
             ])
         </div>
     @endif

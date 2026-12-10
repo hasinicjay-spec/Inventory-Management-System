@@ -12,7 +12,7 @@
     </div>
     @if ($receipt->isDraft())
         <div class="mt-5">
-            <p class="mb-2 text-sm">Current slot: <strong>{{ $receipt->currentRack?->name ?? $receipt->currentRack?->code ?? 'none yet' }}</strong>. Scan a slot barcode, then the dozen barcode. It stays on that slot until you scan another one.</p>
+            <p class="mb-2 text-sm">Unload the van, then scan the dozen and the slot. Either one can come first. A dozen is 12 pieces. Current slot: <strong>{{ $receipt->currentRack?->name ?? $receipt->currentRack?->code ?? 'none yet' }}</strong>.</p>
             @include('partials.scanner', [
                 'action' => route('receipts.scan', $receipt),
                 'racks' => $racks,

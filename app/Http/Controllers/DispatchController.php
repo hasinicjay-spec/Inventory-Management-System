@@ -90,8 +90,13 @@ class DispatchController extends Controller
         if ($request->filled('rack_id')) {
             return $this->guard(function () use ($request, $transfer, $dispatches): RedirectResponse {
                 $rack = $dispatches->selectRack($transfer, (int) $request->input('rack_id'), $request->user());
+                $placed = $dispatches->placePending($transfer, $rack);
 
-                return back()->with('status', 'Source rack '.$rack->code.' selected.');
+                if ($placed) {
+                    return back()->with('last_scan', $placed);
+                }
+
+                return back()->with('status', 'Slot '.$rack->code.' selected. Scan the dozen to take it out.');
             });
         }
 
@@ -106,10 +111,20 @@ class DispatchController extends Controller
         ]);
 
         return $this->guard(function () use ($request, $transfer, $dispatches, $data): RedirectResponse {
-            $result = $dispatches->scan($transfer, $data['barcode'], (int) ($data['pack_count'] ?? 1), $request->user());
+            $result = $dispatches->scan(
+                $transfer,
+                $data['barcode'],
+                (int) ($data['pack_count'] ?? 1),
+                $request->user(),
+                $request->boolean('as_dozen'),
+            );
 
             if ($result === null) {
-                return back()->with('status', 'Source rack selected.');
+                return back()->with('status', 'Slot selected. Scan the dozen to take it out.');
+            }
+
+            if (! empty($result['waiting'])) {
+                return back()->with('status', $result['label'].' noted. Now scan the slot it leaves.');
             }
 
             return back()->with('last_scan', $result);
