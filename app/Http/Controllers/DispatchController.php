@@ -11,8 +11,10 @@ use App\Services\Inventory\LocationAccess;
 use App\Services\Inventory\ProductCatalog;
 use App\Services\Inventory\ResolutionService;
 use App\Services\Inventory\TransferProgress;
+use App\Support\TransferPdf;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 
@@ -88,8 +90,13 @@ class DispatchController extends Controller
         if ($request->filled('rack_id')) {
             return $this->guard(function () use ($request, $transfer, $dispatches): RedirectResponse {
                 $rack = $dispatches->selectRack($transfer, (int) $request->input('rack_id'), $request->user());
+                $placed = $dispatches->placePending($transfer, $rack);
 
-                return back()->with('status', 'Source rack '.$rack->code.' selected.');
+                if ($placed) {
+                    return back()->with('last_scan', $placed);
+                }
+
+                return back()->with('status', 'Slot '.$rack->code.' selected. Scan the dozen to take it out.');
             });
         }
 
@@ -104,10 +111,20 @@ class DispatchController extends Controller
         ]);
 
         return $this->guard(function () use ($request, $transfer, $dispatches, $data): RedirectResponse {
-            $result = $dispatches->scan($transfer, $data['barcode'], (int) ($data['pack_count'] ?? 1), $request->user());
+            $result = $dispatches->scan(
+                $transfer,
+                $data['barcode'],
+                (int) ($data['pack_count'] ?? 1),
+                $request->user(),
+                $request->boolean('as_dozen'),
+            );
 
             if ($result === null) {
-                return back()->with('status', 'Source rack selected.');
+                return back()->with('status', 'Slot selected. Scan the dozen to take it out.');
+            }
+
+            if (! empty($result['waiting'])) {
+                return back()->with('status', $result['label'].' noted. Now scan the slot it leaves.');
             }
 
             return back()->with('last_scan', $result);
@@ -146,6 +163,19 @@ class DispatchController extends Controller
         $transfer->load(['lines.sku', 'lines.rack', 'source', 'destination', 'dispatcher']);
 
         return view('transfers.print', ['transfer' => $transfer]);
+    }
+
+    public function pdf(Request $request, Transfer $transfer, LocationAccess $access, TransferPdf $documents): Response
+    {
+        $access->authorizeAny($request->user(), $transfer->source_location_id, $transfer->destination_location_id);
+        abort_if($transfer->isDraft(), 404);
+        $transfer->load(['lines.sku', 'lines.rack', 'source', 'destination', 'dispatcher']);
+        $filename = $transfer->number.'.pdf';
+
+        return response($documents->render($transfer), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="'.$filename.'"',
+        ]);
     }
 
     public function resolve(Request $request, Transfer $transfer, ResolutionService $resolutions): RedirectResponse

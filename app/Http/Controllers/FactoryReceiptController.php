@@ -63,8 +63,13 @@ class FactoryReceiptController extends Controller
         if ($request->filled('rack_id')) {
             return $this->guard(function () use ($request, $receipt, $receipts): RedirectResponse {
                 $rack = $receipts->selectRack($receipt, (int) $request->input('rack_id'), $request->user());
+                $placed = $receipts->placePending($receipt, $rack);
 
-                return back()->with('status', 'Rack '.$rack->code.' selected.');
+                if ($placed) {
+                    return back()->with('last_scan', $placed);
+                }
+
+                return back()->with('status', 'Slot '.$rack->code.' selected. Scan the dozen to put it there.');
             });
         }
 
@@ -79,10 +84,20 @@ class FactoryReceiptController extends Controller
         ]);
 
         return $this->guard(function () use ($request, $receipt, $receipts, $data): RedirectResponse {
-            $result = $receipts->scan($receipt, $data['barcode'], (int) ($data['pack_count'] ?? 1), $request->user());
+            $result = $receipts->scan(
+                $receipt,
+                $data['barcode'],
+                (int) ($data['pack_count'] ?? 1),
+                $request->user(),
+                $request->boolean('as_dozen'),
+            );
 
             if ($result === null) {
-                return back()->with('status', 'Rack selected. Scan the goods onto it.');
+                return back()->with('status', 'Slot selected. Scan the dozen, or scan the dozen first and the slot second.');
+            }
+
+            if (! empty($result['waiting'])) {
+                return back()->with('status', $result['label'].' noted. Now scan the slot.');
             }
 
             return back()->with('last_scan', $result);

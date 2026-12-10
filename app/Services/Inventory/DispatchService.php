@@ -49,7 +49,7 @@ class DispatchService
     /**
      * @return array{barcode: string, label: string, pack_count: int, pieces: int}|null
      */
-    public function scan(Transfer $transfer, string $barcode, int $packCount, User $user): ?array
+    public function scan(Transfer $transfer, string $barcode, int $packCount, User $user, bool $asDozen = false): ?array
     {
         $this->access->authorize($user, $transfer->source_location_id);
 
@@ -57,58 +57,105 @@ class DispatchService
             throw new InventoryException('Quantity must be a whole number from 1 to 9999.');
         }
 
-        return DB::transaction(function () use ($transfer, $barcode, $packCount): ?array {
+        return DB::transaction(function () use ($transfer, $barcode, $packCount, $asDozen): ?array {
             $transfer = $this->draft($transfer);
             $resolved = $this->requireKnown($barcode);
 
             if ($resolved->kind === 'rack') {
                 $this->useRack($transfer, $resolved->rack);
 
-                return null;
+                return $this->placePending($transfer, $resolved->rack);
             }
 
             if (in_array($resolved->kind, ['transfer', 'goods_receipt', 'document'], true)) {
                 throw new InventoryException('That barcode is a document, not goods. Nothing was posted.');
             }
 
-            if (! $resolved->active || $resolved->components === []) {
-                throw new InventoryException("Barcode {$resolved->barcode} is inactive. Nothing was posted.");
-            }
-
             $rack = $transfer->currentRack;
 
             if (! $rack || ! $rack->is_active) {
-                throw new InventoryException('Scan the source rack first. Nothing was posted.');
-            }
-
-            $group = (string) Str::uuid();
-            $pieces = 0;
-
-            foreach ($resolved->components as $component) {
-                $linePieces = $component['pieces'] * $packCount;
-                $pieces += $linePieces;
-
-                TransferLine::query()->create([
-                    'transfer_id' => $transfer->id,
-                    'scan_group' => $group,
-                    'rack_id' => $rack->id,
-                    'sku_id' => $component['sku']->id,
-                    'scan_barcode' => $resolved->barcode,
-                    'pack_type' => $resolved->packType,
-                    'pack_size' => $component['pieces'],
+                session()->put($this->pendingKey($transfer->id), [
+                    'barcode' => $resolved->barcode,
                     'pack_count' => $packCount,
-                    'pieces' => $linePieces,
-                    'assortment_id' => $resolved->assortment?->id,
+                    'as_dozen' => $asDozen,
                 ]);
+
+                return [
+                    'barcode' => $resolved->barcode,
+                    'label' => $resolved->label(),
+                    'pack_count' => $packCount,
+                    'pieces' => 0,
+                    'waiting' => true,
+                ];
             }
 
-            return [
-                'barcode' => $resolved->barcode,
-                'label' => $resolved->label(),
-                'pack_count' => $packCount,
-                'pieces' => $pieces,
-            ];
+            return $this->recordLines($transfer, $rack, $resolved, $packCount, $asDozen);
         });
+    }
+
+    public function placePending(Transfer $transfer, Rack $rack): ?array
+    {
+        $pending = session()->get($this->pendingKey($transfer->id));
+
+        if (! is_array($pending)) {
+            return null;
+        }
+
+        $resolved = $this->requireKnown((string) $pending['barcode']);
+        $result = $this->recordLines(
+            $transfer,
+            $rack,
+            $resolved,
+            (int) $pending['pack_count'],
+            (bool) ($pending['as_dozen'] ?? false),
+        );
+        session()->forget($this->pendingKey($transfer->id));
+
+        return $result;
+    }
+
+    /**
+     * @return array{barcode: string, label: string, pack_count: int, pieces: int}
+     */
+    private function recordLines(Transfer $transfer, Rack $rack, ResolvedScan $resolved, int $packCount, bool $asDozen): array
+    {
+        if (! $resolved->active || $resolved->components === []) {
+            throw new InventoryException("Barcode {$resolved->barcode} is inactive. Nothing was posted.");
+        }
+
+        $group = (string) Str::uuid();
+        $pieces = 0;
+        $dozen = $asDozen && in_array($resolved->packType, ['unit', 'alias'], true) ? 12 : 1;
+
+        foreach ($resolved->components as $component) {
+            $linePieces = $component['pieces'] * $packCount * $dozen;
+            $pieces += $linePieces;
+
+            TransferLine::query()->create([
+                'transfer_id' => $transfer->id,
+                'scan_group' => $group,
+                'rack_id' => $rack->id,
+                'sku_id' => $component['sku']->id,
+                'scan_barcode' => $resolved->barcode,
+                'pack_type' => $resolved->packType,
+                'pack_size' => $component['pieces'],
+                'pack_count' => $packCount,
+                'pieces' => $linePieces,
+                'assortment_id' => $resolved->assortment?->id,
+            ]);
+        }
+
+        return [
+            'barcode' => $resolved->barcode,
+            'label' => $resolved->label(),
+            'pack_count' => $packCount,
+            'pieces' => $pieces,
+        ];
+    }
+
+    private function pendingKey(int $transferId): string
+    {
+        return 'pending.transfer.'.$transferId;
     }
 
     public function selectRack(Transfer $transfer, int $rackId, User $user): Rack

@@ -16,7 +16,7 @@
     </style>
 </head>
 <body class="bg-white text-ink">
-    <div class="no-print flex items-center justify-between bg-sand px-4 py-3">
+    <div class="no-print sticky top-0 z-30 flex items-center justify-between bg-sand px-4 py-3 shadow-sm" style="position: sticky; top: 0; z-index: 30;">
         <div class="flex items-center gap-3">
             <img src="{{ asset('brand/sarathee-logo-sm.png') }}" alt="සාරතී" class="h-8 w-auto">
             <span class="text-sm font-semibold tracking-wide">Sarathee IMS labels</span>

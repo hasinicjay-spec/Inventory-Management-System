@@ -49,7 +49,7 @@ class FactoryReceiptService
     /**
      * @return array{barcode: string, label: string, pack_count: int, pieces: int}|null
      */
-    public function scan(GoodsReceipt $receipt, string $barcode, int $packCount, User $user): ?array
+    public function scan(GoodsReceipt $receipt, string $barcode, int $packCount, User $user, bool $asDozen = false): ?array
     {
         $this->access->authorize($user, $receipt->location_id);
 
@@ -57,58 +57,61 @@ class FactoryReceiptService
             throw new InventoryException('Quantity must be a whole number from 1 to 9999.');
         }
 
-        return DB::transaction(function () use ($receipt, $barcode, $packCount, $user): ?array {
+        return DB::transaction(function () use ($receipt, $barcode, $packCount, $user, $asDozen): ?array {
             $receipt = $this->draft($receipt);
             $resolved = $this->requireKnown($barcode);
 
             if ($resolved->kind === 'rack') {
-                $this->selectRack($receipt, $resolved->rack, $user);
+                $rack = $this->selectRack($receipt, $resolved->rack, $user);
 
-                return null;
+                return $this->placePending($receipt, $rack);
             }
 
             if (in_array($resolved->kind, ['transfer', 'goods_receipt', 'document'], true)) {
                 throw new InventoryException('That barcode is a document, not goods. Nothing was posted.');
             }
 
-            if (! $resolved->active || $resolved->components === []) {
-                throw new InventoryException("Barcode {$resolved->barcode} is inactive. Nothing was posted.");
-            }
-
             $rack = $receipt->currentRack;
 
             if (! $rack || ! $rack->is_active) {
-                throw new InventoryException('Select a rack first. Scan the rack barcode or choose one. Nothing was posted.');
-            }
-
-            $group = (string) Str::uuid();
-            $pieces = 0;
-
-            foreach ($resolved->components as $component) {
-                $linePieces = $component['pieces'] * $packCount;
-                $pieces += $linePieces;
-
-                GoodsReceiptLine::query()->create([
-                    'goods_receipt_id' => $receipt->id,
-                    'scan_group' => $group,
-                    'rack_id' => $rack->id,
-                    'sku_id' => $component['sku']->id,
-                    'scan_barcode' => $resolved->barcode,
-                    'pack_type' => $resolved->packType,
-                    'pack_size' => $component['pieces'],
+                session()->put($this->pendingKey($receipt->id), [
+                    'barcode' => $resolved->barcode,
                     'pack_count' => $packCount,
-                    'pieces' => $linePieces,
-                    'assortment_id' => $resolved->assortment?->id,
+                    'as_dozen' => $asDozen,
                 ]);
+
+                return [
+                    'barcode' => $resolved->barcode,
+                    'label' => $resolved->label(),
+                    'pack_count' => $packCount,
+                    'pieces' => 0,
+                    'waiting' => true,
+                ];
             }
 
-            return [
-                'barcode' => $resolved->barcode,
-                'label' => $resolved->label(),
-                'pack_count' => $packCount,
-                'pieces' => $pieces,
-            ];
+            return $this->recordLines($receipt, $rack, $resolved, $packCount, $asDozen);
         });
+    }
+
+    public function placePending(GoodsReceipt $receipt, Rack $rack): ?array
+    {
+        $pending = session()->get($this->pendingKey($receipt->id));
+
+        if (! is_array($pending)) {
+            return null;
+        }
+
+        $resolved = $this->requireKnown((string) $pending['barcode']);
+        $result = $this->recordLines(
+            $receipt,
+            $rack,
+            $resolved,
+            (int) $pending['pack_count'],
+            (bool) ($pending['as_dozen'] ?? false),
+        );
+        session()->forget($this->pendingKey($receipt->id));
+
+        return $result;
     }
 
     public function selectRack(GoodsReceipt $receipt, Rack|int $rack, User $user): Rack
@@ -129,6 +132,50 @@ class FactoryReceiptService
 
             return $rack;
         });
+    }
+
+    /**
+     * @return array{barcode: string, label: string, pack_count: int, pieces: int}
+     */
+    private function recordLines(GoodsReceipt $receipt, Rack $rack, ResolvedScan $resolved, int $packCount, bool $asDozen): array
+    {
+        if (! $resolved->active || $resolved->components === []) {
+            throw new InventoryException("Barcode {$resolved->barcode} is inactive. Nothing was posted.");
+        }
+
+        $group = (string) Str::uuid();
+        $pieces = 0;
+        $dozen = $asDozen && in_array($resolved->packType, ['unit', 'alias'], true) ? 12 : 1;
+
+        foreach ($resolved->components as $component) {
+            $linePieces = $component['pieces'] * $packCount * $dozen;
+            $pieces += $linePieces;
+
+            GoodsReceiptLine::query()->create([
+                'goods_receipt_id' => $receipt->id,
+                'scan_group' => $group,
+                'rack_id' => $rack->id,
+                'sku_id' => $component['sku']->id,
+                'scan_barcode' => $resolved->barcode,
+                'pack_type' => $resolved->packType,
+                'pack_size' => $component['pieces'],
+                'pack_count' => $packCount,
+                'pieces' => $linePieces,
+                'assortment_id' => $resolved->assortment?->id,
+            ]);
+        }
+
+        return [
+            'barcode' => $resolved->barcode,
+            'label' => $resolved->label(),
+            'pack_count' => $packCount,
+            'pieces' => $pieces,
+        ];
+    }
+
+    private function pendingKey(int $receiptId): string
+    {
+        return 'pending.receipt.'.$receiptId;
     }
 
     public function removeScan(GoodsReceipt $receipt, string $scanGroup, User $user): void

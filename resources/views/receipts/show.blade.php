@@ -12,13 +12,14 @@
     </div>
     @if ($receipt->isDraft())
         <div class="mt-5">
-            <p class="mb-2 text-sm">Current rack: <strong>{{ $receipt->currentRack?->code ?? 'none yet' }}</strong>. It stays selected until you switch it. One delivery can cover several racks.</p>
+            <p class="mb-2 text-sm">Unload the van, then scan the dozen and the slot. Either one can come first. A dozen is 12 pieces. Current slot: <strong>{{ $receipt->currentRack?->name ?? $receipt->currentRack?->code ?? 'none yet' }}</strong>.</p>
             @include('partials.scanner', [
                 'action' => route('receipts.scan', $receipt),
                 'racks' => $racks,
                 'current' => $receipt->currentRack,
                 'matches' => $matches,
                 'total' => $total,
+                'asDozen' => $receipt->location->isWarehouse(),
             ])
         </div>
     @endif

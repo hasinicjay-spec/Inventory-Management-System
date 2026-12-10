@@ -30,8 +30,17 @@ class Location extends Model
         return $this->type === 'warehouse';
     }
 
+    public function isFactory(): bool
+    {
+        return $this->type === 'factory';
+    }
+
     public function typeLabel(): string
     {
-        return $this->isWarehouse() ? 'Warehouse' : 'Store';
+        return match ($this->type) {
+            'warehouse' => 'Warehouse',
+            'factory' => 'Factory',
+            default => 'Shop',
+        };
     }
 }

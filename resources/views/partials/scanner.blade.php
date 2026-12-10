@@ -8,8 +8,11 @@
     </div>
     <form method="POST" action="{{ $action }}" class="mt-3 flex flex-col gap-3 sm:flex-row">
         @csrf
-        <input data-scan-input name="barcode" autocomplete="off" inputmode="text" placeholder="Scan barcode" class="field font-mono text-lg tracking-wide" autofocus>
-        <input data-no-refocus name="pack_count" type="number" min="1" value="1" class="field w-full sm:w-24" title="How many times this scan counts">
+        @if (! empty($asDozen))
+            <input type="hidden" name="as_dozen" value="1">
+        @endif
+        <input data-scan-input name="barcode" autocomplete="off" inputmode="text" placeholder="{{ ! empty($asDozen) ? 'Scan slot or dozen' : 'Scan barcode' }}" class="field font-mono text-lg tracking-wide" autofocus>
+        <input data-no-refocus name="pack_count" type="number" min="1" value="1" class="field w-full sm:w-24" title="{{ ! empty($asDozen) ? 'How many dozens' : 'How many times this scan counts' }}">
         <button class="btn btn-primary" type="submit">Add</button>
     </form>
     @if (! empty($racks))

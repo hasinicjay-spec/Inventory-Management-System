@@ -41,6 +41,7 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::delete('/transfers/{transfer}/scans/{scanGroup}', [DispatchController::class, 'destroyScan'])->name('transfers.scans.destroy');
     Route::post('/transfers/{transfer}/post', [DispatchController::class, 'post'])->name('transfers.post');
     Route::get('/transfers/{transfer}/print', [DispatchController::class, 'print'])->name('transfers.print');
+    Route::get('/transfers/{transfer}/pdf', [DispatchController::class, 'pdf'])->name('transfers.pdf');
     Route::post('/transfers/{transfer}/resolve', [DispatchController::class, 'resolve'])->name('transfers.resolve');
 
     Route::get('/receiving', [TransferReceiptController::class, 'start'])->name('receiving.start');
@@ -69,9 +70,12 @@ Route::middleware(['auth', 'active'])->group(function () {
 
     Route::get('/labels', [LabelController::class, 'create'])->name('labels.create');
     Route::post('/labels', [LabelController::class, 'print'])->name('labels.print');
+    Route::post('/labels/aisle', [LabelController::class, 'printAisle'])->name('labels.aisle');
 
     Route::middleware('admin')->group(function () {
         Route::get('/products', [ProductController::class, 'index'])->name('products.index');
+        Route::get('/products/template', [ProductController::class, 'template'])->name('products.template');
+        Route::post('/products/import', [ProductController::class, 'import'])->name('products.import');
         Route::post('/products', [ProductController::class, 'store'])->name('products.store');
         Route::get('/products/{sku}', [ProductController::class, 'edit'])->name('products.edit');
         Route::put('/products/{sku}', [ProductController::class, 'update'])->name('products.update');

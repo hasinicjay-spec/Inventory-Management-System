@@ -1,4 +1,8 @@
 @extends('layouts.print')
+@section('title', $transfer->number)
+@section('print-actions')
+    <a class="btn btn-quiet" href="{{ route('transfers.pdf', $transfer) }}">Save PDF</a>
+@endsection
 @section('content')
     @include('partials.print-heading', ['heading' => 'Transfer of goods', 'number' => $transfer->number])
     @php

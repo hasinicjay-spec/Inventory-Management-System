@@ -37,7 +37,7 @@ class OperationsTest extends InventoryTestCase
         $this->post(route('receipts.post', $receipt), ['idempotency_key' => $this->key()]);
 
         $this->assertSame(4, $this->onHand('S2-RECV', 'U004812'));
-        $this->assertSame(0, $this->onHand('A-02-04', 'U004812'));
+        $this->assertSame(0, $this->onHand('1-A-01', 'U004812'));
     }
 
     public function test_mixed_six_pack_credits_two_pieces_to_each_of_three_sizes(): void
@@ -67,13 +67,13 @@ class OperationsTest extends InventoryTestCase
             'factory_reference' => 'MIX-1',
         ]);
         $receipt = GoodsReceipt::query()->firstOrFail();
-        $this->post(route('receipts.scan', $receipt), ['barcode' => 'A-02-04']);
+        $this->post(route('receipts.scan', $receipt), ['barcode' => '1-A-01']);
         $this->post(route('receipts.scan', $receipt), ['barcode' => $barcode]);
         $this->post(route('receipts.post', $receipt), ['idempotency_key' => $this->key()]);
 
-        $this->assertSame(2, $this->onHand('A-02-04', 'U004811'));
-        $this->assertSame(2, $this->onHand('A-02-04', 'U004812'));
-        $this->assertSame(2, $this->onHand('A-02-04', 'U004813'));
+        $this->assertSame(2, $this->onHand('1-A-01', 'U004811'));
+        $this->assertSame(2, $this->onHand('1-A-01', 'U004812'));
+        $this->assertSame(2, $this->onHand('1-A-01', 'U004813'));
 
         $this->post(route('assortments.store'), [
             'sku_id' => [$ids[0], $ids[1], $ids[2]],
@@ -95,8 +95,8 @@ class OperationsTest extends InventoryTestCase
         ]);
 
         $warehouseId = Location::query()->where('code', 'WH')->value('id');
-        $rackA = Rack::query()->where('code', 'A-02-04')->value('id');
-        $rackB = Rack::query()->where('code', 'A-01-01')->value('id');
+        $rackA = Rack::query()->where('code', '1-A-01')->value('id');
+        $rackB = Rack::query()->where('code', '1-A-02')->value('id');
 
         $this->post(route('adjustments.store'), [
             'location_id' => $warehouseId,
@@ -107,13 +107,13 @@ class OperationsTest extends InventoryTestCase
         $opening = Adjustment::query()->firstOrFail();
         $this->post(route('adjustments.scan', $opening), ['barcode' => 'U000100', 'pack_count' => 10]);
         $this->post(route('adjustments.post', $opening), ['idempotency_key' => $this->key()]);
-        $this->assertSame(10, $this->onHand('A-02-04', 'U000100'));
+        $this->assertSame(10, $this->onHand('1-A-01', 'U000100'));
 
         $this->post(route('adjustments.reverse', $opening), [
             'reason' => 'Entered on the wrong day',
             'idempotency_key' => $this->key(),
         ])->assertRedirect();
-        $this->assertSame(0, $this->onHand('A-02-04', 'U000100'));
+        $this->assertSame(0, $this->onHand('1-A-01', 'U000100'));
         $this->assertSame(1, Adjustment::query()->where('type', 'reversal')->where('status', 'posted')->count());
 
         $this->post(route('adjustments.reverse', $opening), [
@@ -138,10 +138,10 @@ class OperationsTest extends InventoryTestCase
         ]);
         $move = RackMove::query()->firstOrFail();
         $this->post(route('moves.scan', $move), ['barcode' => 'U000100', 'pack_count' => 3]);
-        $this->assertSame(8, $this->onHand('A-02-04', 'U000100'));
+        $this->assertSame(8, $this->onHand('1-A-01', 'U000100'));
         $this->post(route('moves.post', $move), ['idempotency_key' => $this->key()]);
-        $this->assertSame(5, $this->onHand('A-02-04', 'U000100'));
-        $this->assertSame(3, $this->onHand('A-01-01', 'U000100'));
+        $this->assertSame(5, $this->onHand('1-A-01', 'U000100'));
+        $this->assertSame(3, $this->onHand('1-A-02', 'U000100'));
 
         $this->post(route('adjustments.store'), [
             'location_id' => $warehouseId,
@@ -163,7 +163,7 @@ class OperationsTest extends InventoryTestCase
         $this->post(route('moves.post', $later), ['idempotency_key' => $this->key()]);
 
         $this->post(route('adjustments.post', $count), ['idempotency_key' => $this->key()])->assertSessionHas('error');
-        $this->assertSame(4, $this->onHand('A-02-04', 'U000100'));
+        $this->assertSame(4, $this->onHand('1-A-01', 'U000100'));
         $this->assertSame('draft', $count->fresh()->status);
 
         $entry = StockLedger::query()->firstOrFail();
@@ -193,18 +193,18 @@ class OperationsTest extends InventoryTestCase
             'factory_reference' => 'ZERO',
         ]);
         $receipt = GoodsReceipt::query()->firstOrFail();
-        $this->post(route('receipts.scan', $receipt), ['barcode' => 'A-02-04']);
+        $this->post(route('receipts.scan', $receipt), ['barcode' => '1-A-01']);
         $this->post(route('receipts.scan', $receipt), ['barcode' => '007812', 'pack_count' => 2]);
         $this->post(route('receipts.scan', $receipt), ['barcode' => '7812'])->assertSessionHas('error');
         $this->post(route('receipts.post', $receipt), ['idempotency_key' => $this->key()]);
-        $this->assertSame(2, $this->onHand('A-02-04', 'U000009'));
+        $this->assertSame(2, $this->onHand('1-A-01', 'U000009'));
 
         $this->post(route('transfers.store'), [
             'source_location_id' => $warehouseId,
             'destination_location_id' => $storeId,
         ]);
         $transfer = Transfer::query()->firstOrFail();
-        $this->post(route('transfers.scan', $transfer), ['barcode' => 'A-02-04']);
+        $this->post(route('transfers.scan', $transfer), ['barcode' => '1-A-01']);
         $this->post(route('transfers.scan', $transfer), ['barcode' => 'U000009', 'pack_count' => 2]);
         $this->post(route('transfers.post', $transfer), ['idempotency_key' => $this->key()]);
 
@@ -233,10 +233,10 @@ class OperationsTest extends InventoryTestCase
             'destination_location_id' => $storeId,
         ]);
         $tooMany = Transfer::query()->where('status', 'draft')->firstOrFail();
-        $this->post(route('transfers.scan', $tooMany), ['barcode' => 'A-02-04']);
+        $this->post(route('transfers.scan', $tooMany), ['barcode' => '1-A-01']);
         $this->post(route('transfers.scan', $tooMany), ['barcode' => 'U000009', 'pack_count' => 50]);
         $this->post(route('transfers.post', $tooMany), ['idempotency_key' => $this->key()])->assertSessionHas('error');
-        $this->assertSame(0, $this->onHand('A-02-04', 'U000009'));
+        $this->assertSame(0, $this->onHand('1-A-01', 'U000009'));
         $this->assertSame('draft', $tooMany->fresh()->status);
     }
 
