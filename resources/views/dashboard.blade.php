@@ -29,7 +29,7 @@
             ['receiving.start', 'Receive a transfer', 'Scan the TOG, then only what physically arrived.'],
             ['moves.index', 'Move racks', 'Shift pieces inside one location.'],
             ['lookup.index', 'Look up stock', 'Style, colour, size or barcode. In transit stays separate.'],
-            ['labels.create', 'Print labels', 'Unit, pack and rack codes on sheets or thermal labels.'],
+            ['labels.create', 'Print labels', 'Tick the dozens and slots, then print them together.'],
         ] as [$route, $label, $copy])
             <a href="{{ route($route) }}" class="card block p-5 transition hover:-translate-y-0.5">
                 <h2 class="text-lg font-semibold">{{ $label }}</h2>
