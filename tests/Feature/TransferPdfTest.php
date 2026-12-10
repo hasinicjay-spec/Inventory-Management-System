@@ -27,7 +27,7 @@ class TransferPdfTest extends InventoryTestCase
             'factory_reference' => 'DN-PDF',
         ]);
         $receipt = GoodsReceipt::query()->firstOrFail();
-        $this->post(route('receipts.scan', $receipt), ['barcode' => '1-U-01']);
+        $this->post(route('receipts.scan', $receipt), ['barcode' => '1-A-01']);
         $this->post(route('receipts.scan', $receipt), ['barcode' => 'U004812', 'pack_count' => 2]);
         $this->post(route('receipts.post', $receipt), ['idempotency_key' => $this->key()]);
 
@@ -38,7 +38,7 @@ class TransferPdfTest extends InventoryTestCase
         $transfer = Transfer::query()->firstOrFail();
         $this->get(route('transfers.pdf', $transfer))->assertNotFound();
 
-        $this->post(route('transfers.scan', $transfer), ['barcode' => '1-U-01']);
+        $this->post(route('transfers.scan', $transfer), ['barcode' => '1-A-01']);
         $this->post(route('transfers.scan', $transfer), ['barcode' => 'U004812', 'pack_count' => 2]);
         $this->post(route('transfers.post', $transfer), ['idempotency_key' => $this->key()]);
         $transfer->refresh();
@@ -75,7 +75,7 @@ class TransferPdfTest extends InventoryTestCase
             'factory_reference' => 'DN-PDF-2',
         ]);
         $receipt = GoodsReceipt::query()->firstOrFail();
-        $this->post(route('receipts.scan', $receipt), ['barcode' => '1-U-01']);
+        $this->post(route('receipts.scan', $receipt), ['barcode' => '1-A-01']);
         $this->post(route('receipts.scan', $receipt), ['barcode' => 'U004812']);
         $this->post(route('receipts.post', $receipt), ['idempotency_key' => $this->key()]);
         $this->post(route('transfers.store'), [
@@ -83,7 +83,7 @@ class TransferPdfTest extends InventoryTestCase
             'destination_location_id' => $store->id,
         ]);
         $transfer = Transfer::query()->firstOrFail();
-        $this->post(route('transfers.scan', $transfer), ['barcode' => '1-U-01']);
+        $this->post(route('transfers.scan', $transfer), ['barcode' => '1-A-01']);
         $this->post(route('transfers.scan', $transfer), ['barcode' => 'U004812']);
         $this->post(route('transfers.post', $transfer), ['idempotency_key' => $this->key()]);
 

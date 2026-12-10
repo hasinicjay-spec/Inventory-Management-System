@@ -1,7 +1,7 @@
 @extends('layouts.app')
 @section('content')
     <h1 class="text-3xl font-semibold">Locations</h1>
-    <p class="mt-2 text-stone-600">The warehouse has four aisles. Up is 8 slots. Down is 16 slots, and aisle 4 down is 15. Scan the slot code, such as 1-U-01. Shops and the factory each have one receiving bin.</p>
+    <p class="mt-2 text-stone-600">The warehouse has four aisles. Row A is the upper 8 slots. Row B is the lower row: 16 slots, and aisle 4 has 15. Scan the slot code, such as 1-A-01. Shops and the factory each have one receiving bin.</p>
     <div class="mt-6 grid gap-4">
         @foreach ($locations as $location)
             <section class="card p-5">
@@ -18,7 +18,7 @@
                     <div class="mt-4 grid gap-2 text-sm">
                         @foreach ([1 => [8, 16], 2 => [8, 16], 3 => [8, 16], 4 => [8, 15]] as $aisle => [$up, $down])
                             <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-sand px-3 py-2">
-                                <p>Aisle {{ $aisle }} · up {{ $up }} ({{ $aisle }}-U-01 to {{ $aisle }}-U-{{ str_pad((string) $up, 2, '0', STR_PAD_LEFT) }}) · down {{ $down }} ({{ $aisle }}-D-01 to {{ $aisle }}-D-{{ str_pad((string) $down, 2, '0', STR_PAD_LEFT) }})</p>
+                                <p>Aisle {{ $aisle }} · A {{ $up }} ({{ $aisle }}-A-01 to {{ $aisle }}-A-{{ str_pad((string) $up, 2, '0', STR_PAD_LEFT) }}) · B {{ $down }} ({{ $aisle }}-B-01 to {{ $aisle }}-B-{{ str_pad((string) $down, 2, '0', STR_PAD_LEFT) }})</p>
                                 <form method="POST" action="{{ route('labels.aisle') }}">
                                     @csrf
                                     <input type="hidden" name="aisle" value="{{ $aisle }}">
