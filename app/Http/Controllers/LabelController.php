@@ -7,6 +7,7 @@ use App\Models\PackDefinition;
 use App\Models\Rack;
 use App\Models\Sku;
 use App\Services\Inventory\LocationAccess;
+use App\Support\WarehouseLayout;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -25,6 +26,35 @@ class LabelController extends Controller
                 ->orderBy('code')
                 ->get(),
             'locations' => Location::query()->orderBy('name')->get(),
+        ]);
+    }
+
+    public function printAisle(Request $request, LocationAccess $access): View
+    {
+        $data = $request->validate([
+            'aisle' => ['required', 'integer', 'between:1,4'],
+        ]);
+
+        $codes = collect(WarehouseLayout::slots())
+            ->where('aisle', (int) $data['aisle'])
+            ->pluck('code');
+
+        $racks = Rack::query()->with('location')->whereIn('code', $codes)->orderBy('code')->get();
+        abort_if($racks->isEmpty(), 404);
+        $access->authorize($request->user(), $racks->first()->location_id);
+
+        $labels = $racks->map(fn (Rack $rack): array => [
+            'code' => $rack->code,
+            'title' => $rack->name,
+            'lines' => ['Scan this slot', $rack->code],
+        ])->all();
+
+        return view('labels.print', [
+            'labels' => $labels,
+            'format' => 'sheet',
+            'columns' => 3,
+            'width' => 50,
+            'height' => 30,
         ]);
     }
 

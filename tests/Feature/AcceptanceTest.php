@@ -38,14 +38,14 @@ class AcceptanceTest extends InventoryTestCase
         $receipt->refresh();
         $this->assertSame('draft', $receipt->status);
 
-        $this->post(route('receipts.scan', $receipt), ['barcode' => 'A-02-04'])->assertRedirect();
+        $this->post(route('receipts.scan', $receipt), ['barcode' => '1-U-01'])->assertRedirect();
         $this->post(route('receipts.scan', $receipt), ['barcode' => 'U004812-P12'])->assertRedirect();
         $this->post(route('receipts.scan', $receipt), ['barcode' => 'U004812-P12'])->assertRedirect();
         $this->post(route('receipts.scan', $receipt), ['barcode' => 'U004812-P6'])->assertRedirect();
         $this->post(route('receipts.scan', $receipt), ['barcode' => 'U004812'])->assertRedirect();
         $this->post(route('receipts.scan', $receipt), ['barcode' => 'U004812'])->assertRedirect();
 
-        $this->assertSame(0, $this->onHand('A-02-04', 'U004812'));
+        $this->assertSame(0, $this->onHand('1-U-01', 'U004812'));
         $this->assertSame(32, (int) $receipt->lines()->sum('pieces'));
 
         $key = $this->key();
@@ -53,7 +53,7 @@ class AcceptanceTest extends InventoryTestCase
         $this->post(route('receipts.post', $receipt), ['idempotency_key' => $key])->assertRedirect();
         $this->post(route('receipts.post', $receipt), ['idempotency_key' => $this->key()])->assertRedirect();
 
-        $this->assertSame(32, $this->onHand('A-02-04', 'U004812'));
+        $this->assertSame(32, $this->onHand('1-U-01', 'U004812'));
         $receipt->refresh();
         $this->assertMatchesRegularExpression('/^GRN-\d{4}-\d{6}$/', (string) $receipt->number);
         $this->assertSame(1, GoodsReceipt::query()->where('status', 'posted')->count());
@@ -64,15 +64,15 @@ class AcceptanceTest extends InventoryTestCase
         ])->assertRedirect();
 
         $transfer = Transfer::query()->firstOrFail();
-        $this->post(route('transfers.scan', $transfer), ['barcode' => 'A-02-04'])->assertRedirect();
+        $this->post(route('transfers.scan', $transfer), ['barcode' => '1-U-01'])->assertRedirect();
         $this->post(route('transfers.scan', $transfer), ['barcode' => 'U004812-P12'])->assertRedirect();
         $this->post(route('transfers.scan', $transfer), ['barcode' => 'U004812'])->assertRedirect();
-        $this->assertSame(32, $this->onHand('A-02-04', 'U004812'));
+        $this->assertSame(32, $this->onHand('1-U-01', 'U004812'));
 
         $this->post(route('transfers.post', $transfer), ['idempotency_key' => $this->key()])->assertRedirect();
         $transfer->refresh();
 
-        $this->assertSame(19, $this->onHand('A-02-04', 'U004812'));
+        $this->assertSame(19, $this->onHand('1-U-01', 'U004812'));
         $this->assertSame(13, $this->transitPieces($transfer, 'U004812'));
         $this->assertSame(0, $this->onHand('S1-RECV', 'U004812'));
         $this->assertMatchesRegularExpression('/^TOG-\d{4}-\d{6}$/', (string) $transfer->number);

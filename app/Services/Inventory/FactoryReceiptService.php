@@ -49,7 +49,7 @@ class FactoryReceiptService
     /**
      * @return array{barcode: string, label: string, pack_count: int, pieces: int}|null
      */
-    public function scan(GoodsReceipt $receipt, string $barcode, int $packCount, User $user): ?array
+    public function scan(GoodsReceipt $receipt, string $barcode, int $packCount, User $user, bool $asDozen = false): ?array
     {
         $this->access->authorize($user, $receipt->location_id);
 
@@ -57,7 +57,7 @@ class FactoryReceiptService
             throw new InventoryException('Quantity must be a whole number from 1 to 9999.');
         }
 
-        return DB::transaction(function () use ($receipt, $barcode, $packCount, $user): ?array {
+        return DB::transaction(function () use ($receipt, $barcode, $packCount, $user, $asDozen): ?array {
             $receipt = $this->draft($receipt);
             $resolved = $this->requireKnown($barcode);
 
@@ -84,8 +84,10 @@ class FactoryReceiptService
             $group = (string) Str::uuid();
             $pieces = 0;
 
+            $dozen = $asDozen && in_array($resolved->packType, ['unit', 'alias'], true) ? 12 : 1;
+
             foreach ($resolved->components as $component) {
-                $linePieces = $component['pieces'] * $packCount;
+                $linePieces = $component['pieces'] * $packCount * $dozen;
                 $pieces += $linePieces;
 
                 GoodsReceiptLine::query()->create([

@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Models\Location;
 use App\Models\Rack;
 use App\Services\Inventory\BarcodeDirectory;
+use App\Support\WarehouseLayout;
 use Illuminate\Database\Seeder;
 
 class LocationSeeder extends Seeder
@@ -12,35 +13,31 @@ class LocationSeeder extends Seeder
     public function run(): void
     {
         $directory = app(BarcodeDirectory::class);
+        $warehouse = null;
 
-        $warehouse = Location::query()->firstOrCreate(
-            ['code' => 'WH'],
-            ['name' => 'Main Warehouse', 'type' => 'warehouse', 'is_active' => true],
-        );
-
-        $stores = [
-            ['code' => 'S1', 'name' => 'Store 1'],
-            ['code' => 'S2', 'name' => 'Store 2'],
-            ['code' => 'S3', 'name' => 'Store 3'],
-        ];
-
-        foreach ([
-            ['A-01-01', 'Aisle A, bay 01, level 01', false],
-            ['A-02-04', 'Aisle A, bay 02, level 04', false],
-            ['A-03-01', 'Aisle A, bay 03, level 01', false],
-            ['B-01-01', 'Aisle B, bay 01, level 01', false],
-        ] as [$code, $name, $default]) {
-            $this->rack($directory, $warehouse, $code, $name, $default);
-        }
-
-        foreach ($stores as $store) {
-            $location = Location::query()->firstOrCreate(
-                ['code' => $store['code']],
-                ['name' => $store['name'], 'type' => 'store', 'is_active' => true],
+        foreach (WarehouseLayout::places() as $place) {
+            $location = Location::query()->updateOrCreate(
+                ['code' => $place['code']],
+                ['name' => $place['name'], 'type' => $place['type'], 'is_active' => true],
             );
 
-            $this->rack($directory, $location, $store['code'].'-RECV', 'Default receiving bin', true);
+            if ($location->isWarehouse()) {
+                $warehouse = $location;
+
+                continue;
+            }
+
+            $this->rack($directory, $location, $location->code.'-RECV', 'Receiving', true);
         }
+
+        foreach (WarehouseLayout::slots() as $slot) {
+            $this->rack($directory, $warehouse, $slot['code'], $slot['name'], false);
+        }
+
+        Rack::query()
+            ->whereIn('code', ['A-01-01', 'A-02-04', 'A-03-01', 'B-01-01'])
+            ->whereDoesntHave('balances', fn ($query) => $query->where('quantity', '>', 0))
+            ->update(['is_active' => false]);
     }
 
     private function rack(BarcodeDirectory $directory, Location $location, string $code, string $name, bool $default): void
@@ -54,6 +51,14 @@ class LocationSeeder extends Seeder
                 'is_active' => true,
             ],
         );
+
+        if ($rack->location_id === $location->id) {
+            $rack->fill([
+                'name' => $name,
+                'is_default_receiving' => $default,
+                'is_active' => true,
+            ])->save();
+        }
 
         $directory->register($rack->code, 'rack', Rack::class, $rack->id);
     }

@@ -5,7 +5,7 @@
         <div>
             <img src="{{ asset('brand/sarathee-logo-sm.png') }}" alt="" class="mb-3 h-8 w-auto lg:hidden">
             <h1 class="text-3xl font-semibold tracking-tight">Good {{ now()->hour < 12 ? 'morning' : (now()->hour < 17 ? 'afternoon' : 'evening') }}, {{ auth()->user()->name }}.</h1>
-            <p class="mt-2 max-w-2xl text-stone-600">The factory is an outside supplier. It can deliver straight to the main warehouse or any store. Stock stays in pieces, even when you scan a pack.</p>
+            <p class="mt-2 max-w-2xl text-stone-600">Receive dozens from Sarathee Factory into a warehouse slot. Send goods on to Sarathee Collection, Sarathee Fashion, Gaiko Denim, or through Sarathee Factory.</p>
         </div>
     </div>
 
@@ -24,7 +24,7 @@
 
     <div class="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         @foreach ([
-            ['receipts.index', 'Receive from factory', 'Credit a rack when the delivery note is confirmed.'],
+            ['receipts.index', 'Receive from factory', 'Scan the slot, then the dozen. Confirm to put 12 pieces in that slot.'],
             ['transfers.index', 'Dispatch transfer', 'A draft does nothing. Confirming issues a TOG.'],
             ['receiving.start', 'Receive a transfer', 'Scan the TOG, then only what physically arrived.'],
             ['moves.index', 'Move racks', 'Shift pieces inside one location.'],

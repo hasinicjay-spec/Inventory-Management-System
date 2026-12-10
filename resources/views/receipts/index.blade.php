@@ -1,7 +1,7 @@
 @extends('layouts.app')
 @section('content')
     <h1 class="text-3xl font-semibold">Receive from factory</h1>
-    <p class="mt-2 max-w-2xl text-stone-600">The factory can deliver to the warehouse or any store. A direct delivery changes only the location you choose.</p>
+    <p class="mt-2 max-w-2xl text-stone-600">Goods from Sarathee Factory are received into a warehouse slot. Scan the slot, then scan the dozen. One dozen is 12 pieces of the same style, colour and size.</p>
     <form method="POST" action="{{ route('receipts.store') }}" class="card mt-6 grid gap-3 p-5 sm:grid-cols-[1fr_1fr_auto] sm:items-end" data-no-refocus>
         @csrf
         <label class="block text-sm">Receiving location

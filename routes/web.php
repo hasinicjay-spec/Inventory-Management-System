@@ -70,6 +70,7 @@ Route::middleware(['auth', 'active'])->group(function () {
 
     Route::get('/labels', [LabelController::class, 'create'])->name('labels.create');
     Route::post('/labels', [LabelController::class, 'print'])->name('labels.print');
+    Route::post('/labels/aisle', [LabelController::class, 'printAisle'])->name('labels.aisle');
 
     Route::middleware('admin')->group(function () {
         Route::get('/products', [ProductController::class, 'index'])->name('products.index');

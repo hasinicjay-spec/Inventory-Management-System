@@ -18,7 +18,7 @@ class LockingTest extends TestCase
     public function test_mariadb_row_lock_makes_the_second_reader_wait(): void
     {
         $this->seed(LocationSeeder::class);
-        $rack = Rack::query()->where('code', 'A-02-04')->firstOrFail();
+        $rack = Rack::query()->where('code', '1-U-01')->firstOrFail();
         $sku = Sku::query()->create([
             'style_number' => '1',
             'colour' => 'Indigo',
@@ -64,7 +64,7 @@ class LockingTest extends TestCase
     {
         $this->seed(LocationSeeder::class);
         $user = User::factory()->create();
-        $rack = Rack::query()->where('code', 'A-02-04')->firstOrFail();
+        $rack = Rack::query()->where('code', '1-U-01')->firstOrFail();
         $sku = Sku::query()->create([
             'style_number' => '2',
             'colour' => 'Indigo',

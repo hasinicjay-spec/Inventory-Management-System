@@ -79,10 +79,16 @@ class FactoryReceiptController extends Controller
         ]);
 
         return $this->guard(function () use ($request, $receipt, $receipts, $data): RedirectResponse {
-            $result = $receipts->scan($receipt, $data['barcode'], (int) ($data['pack_count'] ?? 1), $request->user());
+            $result = $receipts->scan(
+                $receipt,
+                $data['barcode'],
+                (int) ($data['pack_count'] ?? 1),
+                $request->user(),
+                $request->boolean('as_dozen'),
+            );
 
             if ($result === null) {
-                return back()->with('status', 'Rack selected. Scan the goods onto it.');
+                return back()->with('status', 'Slot selected. Scan the dozen onto it.');
             }
 
             return back()->with('last_scan', $result);
