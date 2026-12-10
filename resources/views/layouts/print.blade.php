@@ -11,7 +11,7 @@
     </style>
 </head>
 <body class="bg-white text-ink">
-    <div class="no-print flex items-center justify-between gap-4 border-b bg-sand px-6 py-4">
+    <div class="no-print sticky top-0 z-30 flex items-center justify-between gap-4 border-b bg-sand px-6 py-4" style="position: sticky; top: 0; z-index: 30;">
         <a class="text-sm text-denim" href="javascript:history.back()">Back</a>
         <div class="flex items-center gap-2">
             @yield('print-actions')

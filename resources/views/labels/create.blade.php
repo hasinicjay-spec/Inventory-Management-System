@@ -4,7 +4,10 @@
     <p class="mt-2 max-w-2xl text-stone-600">Tick the dozens and slots you want, then print them together. A product label is always one dozen: 12 pieces of that style, colour and size.</p>
     <form method="POST" action="{{ route('labels.print') }}" class="card mt-6 grid gap-4 p-5" data-no-refocus>
         @csrf
-        <input class="field" data-no-refocus data-label-search type="search" placeholder="Search style, colour, size or slot">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <input class="field max-w-md" data-no-refocus data-label-search type="search" placeholder="Search style, colour, size or slot">
+            <button class="btn btn-primary" type="submit">Print selected</button>
+        </div>
         <div class="flex flex-wrap gap-4 text-sm">
             <label><input type="radio" name="format" value="sheet" checked> Sticker sheet</label>
             <label><input type="radio" name="format" value="thermal"> Thermal</label>
@@ -42,7 +45,6 @@
                 @endforeach
             </div>
         </section>
-        <button class="btn btn-primary w-fit" type="submit">Print selected</button>
     </form>
     <script>
         document.querySelector('[data-label-search]')?.addEventListener('input', (event) => {
